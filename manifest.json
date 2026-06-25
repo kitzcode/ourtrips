@@ -1,0 +1,13 @@
+{
+  "name": "Our Trips",
+  "short_name": "Our Trips",
+  "description": "Family trip planner with visual schedules and sensory-aware rainy-day swaps",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FBF8F1",
+  "theme_color": "#F5B800",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
