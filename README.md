@@ -3,11 +3,12 @@
 A self-contained trip planner: home screen with upcoming/past trips, per-trip visual day schedules (Now/Next, check-offs, edit), live weather, and sensory-aware rainy-day swaps. Saves on-device, works offline, installable to a phone home screen.
 
 ## Files
-- `index.html` — the whole app
+- `index.html` — markup + styles
+- `app.js` — the app logic (kept external so the deploy can ship a strict Content-Security-Policy)
 - `manifest.json` — PWA manifest (name, icons, theme)
 - `sw.js` — service worker (offline caching; never caches the weather API)
 - `icon-192.png`, `icon-512.png` — home-screen icons
-- `vercel.json` — Vercel config
+- `vercel.json` — Vercel config + security headers
 
 ## Deploy with Claude Code (recommended)
 
