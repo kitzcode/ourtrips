@@ -322,7 +322,8 @@
     tabs+='</div>';
 
     var dy=t.days[sel];
-    var body='<div class="daytitle"><span class="lab">'+esc(dy.label)+'</span><span class="dots">'+
+    var body=(editing?'<button class="resetbtn" id="editTripBtn" style="margin-top:6px;border-color:var(--amber);background:#FFF6DA;color:#7a5c00">✏️ Edit trip name &amp; dates</button>':'')+
+      '<div class="daytitle"><span class="lab">'+esc(dy.label)+'</span><span class="dots">'+
       dy.items.map(function(x){return '<span class="dot'+(x.done?" on":"")+'"></span>';}).join("")+'</span></div>';
 
     body+='<div id="wxBox"></div>';
@@ -388,6 +389,7 @@
       };
     });
     if(editing){
+      document.getElementById("editTripBtn").onclick=function(){ openEditTrip(t); };
       document.getElementById("addBtn").onclick=function(){
         var e=document.getElementById("newEmo").value||"⭐";
         var tx=document.getElementById("newTxt").value.trim(); if(!tx) return;
@@ -461,6 +463,49 @@
     };
   }
 
+  function openEditTrip(t){
+    openSheet('<h2>Edit trip</h2>'+
+      '<label>Trip name</label><input id="etName" value="'+esc(t.name)+'">'+
+      '<div class="two"><div><label>Start date</label><input id="etStart" type="date" value="'+esc(t.start)+'"></div>'+
+      '<div><label>End date</label><input id="etEnd" type="date" value="'+esc(t.end||t.start)+'"></div></div>'+
+      '<p class="hint">Moving the start date shifts the whole plan to the new dates, keeping every day’s activities. A later end date adds blank days; an earlier one trims days from the end.</p>'+
+      '<label>Weather location (optional)</label>'+
+      '<div class="two"><div><input id="etLat" placeholder="Latitude" value="'+(t.lat!=null?esc(t.lat):"")+'"></div>'+
+      '<div><input id="etLon" placeholder="Longitude" value="'+(t.lon!=null?esc(t.lon):"")+'"></div></div>'+
+      '<p class="hint">Leave both blank to remove the forecast for this trip.</p>'+
+      '<div class="mrow"><button class="cancel" id="etCancel">Cancel</button><button class="save" id="etSave">Save changes</button></div>');
+    document.getElementById("etCancel").onclick=closeModal;
+    document.getElementById("etSave").onclick=function(){
+      var name=document.getElementById("etName").value.trim()||t.name;
+      var s=document.getElementById("etStart").value||t.start;
+      var e=document.getElementById("etEnd").value; if(!e||e<s){ e=s; }
+      var latV=document.getElementById("etLat").value.trim(), lonV=document.getElementById("etLon").value.trim();
+      var lat=parseFloat(latV), lon=parseFloat(lonV);
+      var wantDays=Math.round((parseDate(e)-parseDate(s))/86400000)+1;
+
+      function apply(){
+        var days=t.days.slice(0, Math.min(t.days.length, wantDays));
+        while(days.length<wantDays){ days.push(D(addDays(s,days.length),"Day "+(days.length+1),[])); }
+        days.forEach(function(dy,i){ dy.date=addDays(s,i); });
+        t.name=name; t.start=s; t.end=e; t.days=days;
+        if(latV===""&&lonV===""){ delete t.lat; delete t.lon; }
+        else if(!isNaN(lat)&&!isNaN(lon)){ t.lat=lat; t.lon=lon; }
+        if(sel>=t.days.length){ sel=t.days.length-1; }
+        saveTrips(); closeModal();
+        loadWxCache(t); fetchWeather(t);
+        renderTop(); renderTrip();
+      }
+
+      var dropping=t.days.length-wantDays;
+      if(dropping>0 && t.days.slice(wantDays).some(function(dy){ return dy.items && dy.items.length; })){
+        closeModal();
+        openConfirm("Shorten the trip?","This removes "+dropping+" day"+(dropping>1?"s":"")+" from the end, including their activities. This can’t be undone.",apply,"Remove days");
+        return;
+      }
+      apply();
+    };
+  }
+
   function openImport(){
     openSheet('<h2>Import a trip</h2>'+
       '<p class="hint">Paste a trip you generated in chat (JSON). It\u2019ll be added to your list.</p>'+
@@ -484,9 +529,9 @@
     };
   }
 
-  function openConfirm(title,msg,onYes){
+  function openConfirm(title,msg,onYes,yesLabel){
     openSheet('<h2>'+esc(title)+'</h2><p class="hint">'+esc(msg)+'</p>'+
-      '<div class="mrow"><button class="cancel" id="cfNo">Cancel</button><button class="save" id="cfYes" style="background:#e35; color:#fff">Delete</button></div>');
+      '<div class="mrow"><button class="cancel" id="cfNo">Cancel</button><button class="save" id="cfYes" style="background:#e35; color:#fff">'+esc(yesLabel||"Delete")+'</button></div>');
     document.getElementById("cfNo").onclick=closeModal;
     document.getElementById("cfYes").onclick=function(){ closeModal(); onYes(); };
   }
